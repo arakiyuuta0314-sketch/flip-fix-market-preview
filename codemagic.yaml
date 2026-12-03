@@ -10,8 +10,9 @@ workflows:
           npm ci
       - name: Sync Capacitor iOS project
         script: |
+          set -eu
           cd ios-app
-          npx cap sync ios
+          npm run ios:sync
       - name: Compile iOS simulator app (unsigned)
         script: |
           cd ios-app
@@ -37,8 +38,11 @@ workflows:
           npm ci
       - name: Sync Capacitor iOS project
         script: |
+          set -eu
           cd ios-app
-          npx cap sync ios
+          npm test
+          python3 -B scripts/test-verify-flip-ipa.py
+          npm run ios:sync
       - name: Set build number from App Store Connect
         script: |
           set -eu
@@ -54,21 +58,27 @@ workflows:
           echo "ASC maximum: $LATEST_BUILD_NUMBER; next: $NEXT_BUILD_NUMBER"
           cd ios-app/ios/App
           xcrun agvtool new-version -all "$NEXT_BUILD_NUMBER"
+          printf 'FLIP_EXPECTED_BUILD=%s\n' "$NEXT_BUILD_NUMBER" >> "$CM_ENV"
       - name: Set up signing
         script: |
           xcode-project use-profiles --project "$XCODE_PROJECT"
       - name: Build signed IPA
         script: |
           xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
-      - name: Verify IPA artifact
+      - name: Verify signed IPA before upload
         script: |
-          echo "Searching for signed IPA files"
-          find build ios-app/build -type f -name '*.ipa' -print 2>/dev/null || true
-          IPA_COUNT=$(find build ios-app/build -type f -name '*.ipa' 2>/dev/null | wc -l | tr -d ' ')
-          if [ "$IPA_COUNT" -eq 0 ]; then
-            echo "ERROR: No IPA generated; refusing to report a successful TestFlight build"
+          set -eu
+          set --
+          for ipa in build/ios/ipa/*.ipa ios-app/build/ios/ipa/*.ipa; do
+            if [ -f "$ipa" ]; then
+              set -- "$@" "$ipa"
+            fi
+          done
+          if [ "$#" -eq 0 ]; then
+            echo "ERROR: No signed IPA found in the configured artifact paths" >&2
             exit 1
           fi
+          python3 -B ios-app/scripts/verify-flip-ipa.py --build "$FLIP_EXPECTED_BUILD" "$@"
     artifacts:
       - build/ios/ipa/*.ipa
       - ios-app/build/ios/ipa/*.ipa

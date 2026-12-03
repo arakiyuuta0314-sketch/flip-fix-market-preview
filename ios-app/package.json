@@ -5,8 +5,10 @@
   "main": "index.js",
   "scripts": {
     "build:monetization": "esbuild monetization-entry.js --bundle --format=iife --platform=browser --outfile=www/monetization.js",
-    "test": "node --check www/monetization.js && node scripts/test-monetization-flow.cjs && node scripts/test-release-configuration.cjs",
-    "postinstall": "node scripts/patch-admob-consent.cjs"
+    "test": "node --check www/monetization.js && node scripts/test-monetization-flow.cjs && node scripts/test-release-configuration.cjs && node --test scripts/test-ios-scene.cjs",
+    "postinstall": "node scripts/patch-admob-consent.cjs && node scripts/patch-admob-scene.mjs",
+    "ios:check": "node scripts/check-ios-scene.cjs",
+    "ios:sync": "npm run ios:check && cap sync ios && npm run ios:check"
   },
   "keywords": [],
   "author": "",

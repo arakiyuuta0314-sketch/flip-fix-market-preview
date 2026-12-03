@@ -7,6 +7,7 @@ const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const web = read('www/index.html');
 const source = read('monetization-entry.js');
+const bundle = read('www/monetization.js');
 const xcode = read('ios/App/App.xcodeproj/project.pbxproj');
 const plist = read('ios/App/App/Info.plist');
 
@@ -44,6 +45,11 @@ assert(source.includes('await adMob.hideBanner()'));
 assert(source.includes('MIN_COMPLETED_JOBS_PER_INTERSTITIAL = 10'));
 assert(source.includes('MIN_INTERSTITIAL_INTERVAL_MS = 10 * 60 * 1000'));
 assert(source.includes('showPrivacyOptionsForm'));
+assert(bundle.includes('ca-app-pub-2233916147865641/3865855634'));
+assert(bundle.includes('ca-app-pub-2233916147865641/3103438301'));
+assert(bundle.includes('initializeForTesting: false'));
+assert.equal((bundle.match(/isTesting: false/g) || []).length, 2);
+assert(!bundle.includes('3940256099942544'), 'Demo publisher must not appear in the release bundle');
 
 const icon = fs.readFileSync(path.join(root, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'));
 assert.equal(icon.readUInt32BE(16),1024);
