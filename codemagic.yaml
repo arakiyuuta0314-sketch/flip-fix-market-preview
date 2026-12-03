@@ -18,7 +18,7 @@ workflows:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build
 
   ios-testflight:
-    name: iOS TestFlight signed build
+    name: iOS 1.0.3 App Store upload (no auto submit)
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
@@ -39,10 +39,21 @@ workflows:
         script: |
           cd ios-app
           npx cap sync ios
-      - name: Set unique TestFlight build number
+      - name: Set build number from App Store Connect
         script: |
+          set -eu
+          LATEST_BUILD_NUMBER=$(app-store-connect get-latest-build-number 6824702494 --platform IOS --all-versions)
+          case "$LATEST_BUILD_NUMBER" in
+            ''|*[!0-9]*|0*) echo "Invalid ASC build number; stopping" >&2; exit 1 ;;
+          esac
+          if [ "$LATEST_BUILD_NUMBER" -lt 19 ]; then
+            echo "ASC build number below known published build 19; stopping" >&2
+            exit 1
+          fi
+          NEXT_BUILD_NUMBER=$((LATEST_BUILD_NUMBER + 1))
+          echo "ASC maximum: $LATEST_BUILD_NUMBER; next: $NEXT_BUILD_NUMBER"
           cd ios-app/ios/App
-          xcrun agvtool new-version -all "$PROJECT_BUILD_NUMBER"
+          xcrun agvtool new-version -all "$NEXT_BUILD_NUMBER"
       - name: Set up signing
         script: |
           xcode-project use-profiles --project "$XCODE_PROJECT"
