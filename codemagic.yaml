@@ -18,7 +18,7 @@ workflows:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build
 
   ios-testflight:
-    name: iOS TestFlight signed build
+    name: iOS 1.0.3 App Store upload (no auto submit)
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
